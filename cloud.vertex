@@ -1,0 +1,75 @@
+// __multiversion__
+// This signals the loading code to prepend either #version 100 or #version 300 es as apropriate.
+
+// COPYRIGHT @gengHAr15 CLOUD CODE
+// USAGE WITHOUT PERMISSION IS NOT PERMITTED
+
+#if __VERSION__ >= 300
+#define attribute in
+#define varying out
+
+#else
+
+#endif
+
+uniform vec2 FOG_CONTROL;
+uniform MAT4 WORLDVIEWPROJ;
+uniform MAT4 WORLD;
+uniform float RENDER_DISTANCE;
+uniform vec4 FOG_COLOR;
+uniform vec4 CURRENT_COLOR;
+uniform highp float TIME;
+
+attribute mediump vec4 POSITION;
+attribute vec4 COLOR;
+
+varying vec4 color;
+
+const float fogNear = 0.9;
+
+const vec3 inverseLightDirection = vec3(0.62, 0.78, 0.0);
+const float ambient = 0.7;
+
+void main()
+{
+	vec3 Wave = POSITION.xyz;
+    POS4 pos = WORLDVIEWPROJ * POSITION;
+	POS4 worldPos = WORLD * POSITION;
+	gl_Position = pos;
+	
+	color = COLOR * CURRENT_COLOR;
+
+	float depth = length(worldPos.xyz) / RENDER_DISTANCE * 1.5;
+	float fog = max(depth - fogNear, 0.002);
+	
+	float sonicWave = 0.80 - FOG_CONTROL.x;
+	color.a += sonicWave;
+	color.a *= 0.9 - fog;
+	color.rgb *=  FOG_CONTROL.x;
+	
+	float cloudWave1 = 0.30 * sin(TIME * 0.007 + (Wave.y + Wave.x + Wave.x));
+	float cloudWave2 = 0.91 * sin(TIME * 0.017 + (Wave.y + Wave.y + Wave.z));
+	float cloudWave3 = 0.40 * sin(TIME * 0.050 + (Wave.y + Wave.z + Wave.z));
+	float cloudWave4 = 0.91 * sin(TIME * 0.010 + (Wave.x + Wave.x + Wave.y));
+	float cloudWave5 = 0.10 * sin(TIME * 0.013 + (Wave.x + Wave.z + Wave.y));
+	float cloudWave6 = 0.30 * sin(TIME * 0.043 + (Wave.y + Wave.x + Wave.x));
+	float cloudWave7 = 0.50 * sin(TIME * 0.051 + (Wave.y + Wave.z + Wave.x));
+	float cloudWave8 = 1.00 * sin(TIME * 0.070 + (Wave.x + Wave.z + Wave.x));
+	
+	float cloudOsc1 = sin(Wave.x * (FOG_CONTROL.x * 0.80) + Wave.x * 0.90);
+	float cloudOsc2 = sin(Wave.x * 0.015 * Wave.z * 2.0 - Wave.z * 0.1);
+	float cloudOsc3 = sin(TIME * 0.210 + Wave.y * 0.88 + Wave.z * 0.2);
+	float cloudOsc4 = sin(TIME * 0.131 + Wave.x * 0.130) * FOG_CONTROL.x;
+	float cloudOsc5 = sin(Wave.x * 0.6 + Wave.z * 1.2);
+	float cloudOsc6 = sin(Wave.x * 0.4 + Wave.z * 1.4);
+	
+	float cloudWaveMain = cloudWave1 * cloudWave2 + cloudWave3 * cloudWave4 + cloudWave5 * cloudWave6 + cloudWave7 * cloudWave8;
+	float cloudOscMain = cloudOsc1 + cloudOsc2 + cloudOsc3 + cloudOsc4 + cloudOsc5 + cloudOsc6;
+	color.a += cloudWaveMain * 0.85 + cloudOscMain * 0.30;
+	
+	color.rgb *= 3.0 * FOG_COLOR.rgb;
+	color.a *= 0.9;
+	color.rgb -= cloudWaveMain * 0.0000009 + cloudOscMain * 0.0000009;
+	
+	gl_Position.y += (cloudWaveMain + cloudOscMain) * 3.0 / 1.0;
+}
